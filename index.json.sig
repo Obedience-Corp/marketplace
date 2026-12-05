@@ -1,1 +1,1 @@
-{"key_id":"obedience-marketplace-2026-01","algorithm":"ed25519","signature":"PEDrHRqaNRVb+pXO4zaLtpAeWuiLb8CmQK7apH64qSt0f6dJqUmL63KsAX8IbQgBDvqc0HVVnJwqYgNtGjW1Dw=="}
+{"key_id":"obedience-marketplace-2026-01","algorithm":"ed25519","signature":"gJWpbbdd0LLoL60GFsGVp0+/Mq9fOPjbCza6kFE651UNFbnAOZ97yTcyBZkXl43FU3Cs5Z1gMjG9P1NcgK6DBg=="}
