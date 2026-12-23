@@ -31,6 +31,7 @@ var releaseRoutes = map[string]releaseRoute{
 	"camp-app":     {repo: "Obedience-Corp/obey-releases", prefix: "camp-app-v", packageID: campAppID},
 	"festival":     {repo: "Obedience-Corp/festival", prefix: "v", packageID: "obedience-corp/festival"},
 	"festival-app": {repo: "Obedience-Corp/obey-releases", prefix: "app-v", packageID: festivalAppID, noneYetIsCurrent: true},
+	"obey-voice":   {repo: "Obedience-Corp/obey-voice", prefix: "v", packageID: obeyVoiceID},
 }
 
 func reconcileRelease(ctx context.Context, root, name, version string, client *http.Client) error {
@@ -80,6 +81,8 @@ func reconcileRelease(ctx context.Context, root, name, version string, client *h
 		return prepareCampApp(ctx, root, version, client)
 	case "festival-app":
 		return prepareFestivalApp(ctx, root, version, client)
+	case "obey-voice":
+		return prepareObeyVoice(ctx, root, version, client)
 	case "festival":
 		return prepareFestival(ctx, root, version, client)
 	default:

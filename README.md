@@ -189,6 +189,19 @@ inside it before `go vet ./...` and `go test -race ./...`. The optional
 metadata for released-Installer schema checks; production preparation always
 uses the public GitHub endpoint.
 
+## Preparing Obey Voice
+
+The source is published stable `vX.Y.Z` releases in `Obedience-Corp/obey-voice`. The
+release must carry the macOS arm64, Linux amd64 and Windows amd64 archives, each with a
+`.sha256` file that matches the public bytes. The desktop app zip is ignored.
+
+```sh
+go run ./tools/metadata reconcile obey-voice X.Y.Z   # or: latest
+```
+
+The first run adds the catalog entry. Installers without Obey Voice support list it and
+refuse only its install.
+
 ## Preparing Festival App
 
 The source is published stable `app-vX.Y.Z` releases in `Obedience-Corp/obey-releases`
