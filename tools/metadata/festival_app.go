@@ -109,7 +109,7 @@ func prepareFestivalApp(ctx context.Context, root, version string, client *http.
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return writeFestivalAppDocuments(root, releaseDocument)
+	return writeProductDocuments(root, staticProduct{festivalAppID, festivalAppName, festivalAppSummary, festivalAppManifest}, releaseDocument)
 }
 
 // festivalAppArtifacts checks every cheap fact for all five targets first, then
@@ -167,21 +167,24 @@ func streamingClient(client *http.Client) *http.Client {
 	return &http.Client{Transport: client.Transport, CheckRedirect: client.CheckRedirect, Jar: client.Jar}
 }
 
-func writeFestivalAppDocuments(root string, release map[string]any) error {
-	manifestPath := filepath.Join(root, filepath.FromSlash(festivalAppManifest))
+// staticProduct is a product whose releases are listed in its own signed manifest.
+type staticProduct struct{ ID, Name, Summary, Manifest string }
+
+func writeProductDocuments(root string, product staticProduct, release map[string]any) error {
+	manifestPath := filepath.Join(root, filepath.FromSlash(product.Manifest))
 	manifest := map[string]any{
-		"schema_version": 1, "id": festivalAppID, "class": "product", "display_name": festivalAppName,
-		"summary": festivalAppSummary, "releases": []any{release},
+		"schema_version": 1, "id": product.ID, "class": "product", "display_name": product.Name,
+		"summary": product.Summary, "releases": []any{release},
 	}
 	manifestChanged := true
 	if raw, err := os.ReadFile(manifestPath); err == nil {
 		var previous map[string]any
 		if err := json.Unmarshal(raw, &previous); err != nil {
-			return fmt.Errorf("read existing Festival App manifest: %w", err)
+			return fmt.Errorf("read existing %s manifest: %w", product.Name, err)
 		}
 		releases, ok := previous["releases"].([]any)
-		if !ok || previous["id"] != festivalAppID || previous["class"] != "product" {
-			return fmt.Errorf("existing Festival App manifest has an unexpected identity")
+		if !ok || previous["id"] != product.ID || previous["class"] != "product" {
+			return fmt.Errorf("existing %s manifest has an unexpected identity", product.Name)
 		}
 		known := false
 		for _, item := range releases {
@@ -193,7 +196,7 @@ func writeFestivalAppDocuments(root string, release map[string]any) error {
 				oldBytes, _ := json.Marshal(entry)
 				newBytes, _ := json.Marshal(release)
 				if !bytes.Equal(oldBytes, newBytes) {
-					return fmt.Errorf("immutable Festival App version already has different metadata")
+					return fmt.Errorf("immutable %s version already has different metadata", product.Name)
 				}
 				known = true
 				break
@@ -218,14 +221,14 @@ func writeFestivalAppDocuments(root string, release map[string]any) error {
 		return err
 	}
 	entry := map[string]any{
-		"id": festivalAppID, "display_name": festivalAppName, "class": "product", "summary": festivalAppSummary,
-		"channels": []string{"stable"}, "manifest_path": festivalAppManifest,
+		"id": product.ID, "display_name": product.Name, "class": "product", "summary": product.Summary,
+		"channels": []string{"stable"}, "manifest_path": product.Manifest,
 	}
-	marketplaceChanged, err := upsertFestivalAppEntry(marketplace, entry)
+	marketplaceChanged, err := upsertProductEntry(marketplace, entry)
 	if err != nil {
 		return err
 	}
-	indexChanged, err := upsertFestivalAppEntry(index, map[string]any{"id": festivalAppID, "channels": []string{"stable"}})
+	indexChanged, err := upsertProductEntry(index, map[string]any{"id": product.ID, "channels": []string{"stable"}})
 	if err != nil {
 		return err
 	}
@@ -260,13 +263,13 @@ func writeFestivalAppDocuments(root string, release map[string]any) error {
 			return fmt.Errorf("write release metadata; inspect uncommitted diff: %w", err)
 		}
 	}
-	fmt.Printf("prepared %s %s from verified public assets; run the existing signing/review workflow\n", festivalAppID, release["version"])
+	fmt.Printf("prepared %s %s from verified public assets; run the existing signing/review workflow\n", product.ID, release["version"])
 	return nil
 }
 
-// upsertFestivalAppEntry appends entry, or replaces the Festival App element with
+// upsertProductEntry appends entry, or replaces the element with the same id with
 // exactly entry. It reports whether the document changed.
-func upsertFestivalAppEntry(document, entry map[string]any) (bool, error) {
+func upsertProductEntry(document, entry map[string]any) (bool, error) {
 	packages, ok := document["packages"].([]any)
 	if !ok {
 		return false, fmt.Errorf("catalog packages is not an array")
@@ -276,7 +279,7 @@ func upsertFestivalAppEntry(document, entry map[string]any) (bool, error) {
 		if !ok {
 			return false, fmt.Errorf("catalog entry is not an object")
 		}
-		if current["id"] != festivalAppID {
+		if current["id"] != entry["id"] {
 			continue
 		}
 		before, err := json.Marshal(current)
